@@ -22,7 +22,8 @@ def add_date_features(df):
     return df
 
 def add_cyclic_features(df):
-    """Ay, haftanın günü ve yılın gününü sin/cos ile döngüsel kodlar."""
+    #Encodes the month, day of the week, and day of the year cyclically using sin/cos.
+
     df = df.copy()
     df['month_sin'] = np.sin(2 * np.pi * df['month'] / 12)
     df['month_cos'] = np.cos(2 * np.pi * df['month'] / 12)
@@ -38,7 +39,8 @@ COUNTRY_CODES = {
 }
 
 def add_holiday_features(df):
-    """Her ülkenin resmi tatil günlerini 0/1 özellik olarak ekler."""
+    #Adds official public holidays of each country as binary (0/1) features.
+    
     df = df.copy()
     df['is_holiday'] = 0
     years = range(df['date'].dt.year.min(), df['date'].dt.year.max() + 1)
