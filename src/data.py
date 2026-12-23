@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import holidays
 
 def load_data(data_dir):
     #Reads train, test and sample submission files. 
@@ -29,4 +30,20 @@ def add_cyclic_features(df):
     df['dow_cos'] = np.cos(2 * np.pi * df['dayofweek'] / 7)
     df['doy_sin'] = np.sin(2 * np.pi * df['dayofyear'] / 365)
     df['doy_cos'] = np.cos(2 * np.pi * df['dayofyear'] / 365)
+    return df
+
+COUNTRY_CODES = {
+    'Canada': 'CA', 'Finland': 'FI', 'Italy': 'IT',
+    'Kenya': 'KE', 'Norway': 'NO', 'Singapore': 'SG',
+}
+
+def add_holiday_features(df):
+    """Her ülkenin resmi tatil günlerini 0/1 özellik olarak ekler."""
+    df = df.copy()
+    df['is_holiday'] = 0
+    years = range(df['date'].dt.year.min(), df['date'].dt.year.max() + 1)
+    for country, code in COUNTRY_CODES.items():
+        hol = holidays.country_holidays(code, years=years)
+        mask = df['country'] == country
+        df.loc[mask, 'is_holiday'] = df.loc[mask, 'date'].dt.date.isin(hol.keys()).astype(int)
     return df
