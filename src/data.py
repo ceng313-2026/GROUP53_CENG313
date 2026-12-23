@@ -1,4 +1,4 @@
-
+import numpy as np
 import pandas as pd
 
 def load_data(data_dir):
@@ -20,3 +20,13 @@ def add_date_features(df):
     df['is_weekend'] = (df['dayofweek'] >= 5).astype(int)
     return df
 
+def add_cyclic_features(df):
+    """Ay, haftanın günü ve yılın gününü sin/cos ile döngüsel kodlar."""
+    df = df.copy()
+    df['month_sin'] = np.sin(2 * np.pi * df['month'] / 12)
+    df['month_cos'] = np.cos(2 * np.pi * df['month'] / 12)
+    df['dow_sin'] = np.sin(2 * np.pi * df['dayofweek'] / 7)
+    df['dow_cos'] = np.cos(2 * np.pi * df['dayofweek'] / 7)
+    df['doy_sin'] = np.sin(2 * np.pi * df['dayofyear'] / 365)
+    df['doy_cos'] = np.cos(2 * np.pi * df['dayofyear'] / 365)
+    return df
