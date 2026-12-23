@@ -25,10 +25,11 @@ def train_ridge(train_df, val_df, alpha=1.0):
 
 #baseline 3 
 
-def train_lgbm(train_df, val_df, n_estimators=500, learning_rate=0.05):
+def train_lgbm(train_df, val_df, n_estimators=500, learning_rate=0.05, num_cols=None):
     #Trains LightGBM using a log1p-transformed target and returns validation predictions (on the original scale).
-    X_tr = train_df[CAT_COLS + NUM_COLS].copy()
-    X_va = val_df[CAT_COLS + NUM_COLS].copy()
+    num_cols = NUM_COLS if num_cols is None else num_cols
+    X_tr = train_df[CAT_COLS + num_cols].copy()
+    X_va = val_df[CAT_COLS + num_cols].copy()
     for c in CAT_COLS:
         X_tr[c] = X_tr[c].astype('category')
         X_va[c] = pd.Categorical(X_va[c], categories=X_tr[c].cat.categories)
