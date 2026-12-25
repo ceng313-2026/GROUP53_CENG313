@@ -25,19 +25,31 @@ def train_ridge(train_df, val_df, alpha=1.0):
 
 #baseline 3 
 
-def train_lgbm(train_df, val_df, n_estimators=500, learning_rate=0.05, num_cols=None):
-    #Trains LightGBM using a log1p-transformed target and returns validation predictions (on the original scale).
+def train_lgbm(train_df, val_df, n_estimators=500, learning_rate=0.05, num_cols=None, decay=None):
+    # Use the default feature list if none is given
     num_cols = NUM_COLS if num_cols is None else num_cols
     X_tr = train_df[CAT_COLS + num_cols].copy()
     X_va = val_df[CAT_COLS + num_cols].copy()
+
+    # Convert categorical columns and align validation categories with training
     for c in CAT_COLS:
         X_tr[c] = X_tr[c].astype('category')
         X_va[c] = pd.Categorical(X_va[c], categories=X_tr[c].cat.categories)
 
+    # Train on the log of the target
     y_tr = np.log1p(train_df['num_sold'])
 
+    # Optional recency weights: the latest year gets weight 1,
+    # each earlier year is multiplied by decay once more
+    if decay is None:
+        weights = None
+    else:
+        weights = decay ** (train_df['year'].max() - train_df['year'])
+
     model = lgb.LGBMRegressor(n_estimators=n_estimators, learning_rate=learning_rate, verbose=-1)
-    model.fit(X_tr, y_tr)
+    model.fit(X_tr, y_tr, sample_weight=weights)
+
+    # Convert predictions back to the original scale
     return np.expm1(model.predict(X_va))
 
 
