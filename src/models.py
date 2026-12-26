@@ -53,16 +53,22 @@ def train_lgbm(train_df, val_df, n_estimators=500, learning_rate=0.05, num_cols=
     return np.expm1(model.predict(X_va))
 
 
-def fit_predict_lgbm(train_df, test_df, n_estimators=500, learning_rate=0.05):
-    #Trains LightGBM using a log1p-transformed target and returns predictions for the test set (on the original scale).
-    X_tr = train_df[CAT_COLS + NUM_COLS].copy()
-    X_te = test_df[CAT_COLS + NUM_COLS].copy()
+def fit_predict_lgbm(train_df, test_df, n_estimators=500, learning_rate=0.05, num_cols=None):
+    # Use the default feature list if none is given
+    num_cols = NUM_COLS if num_cols is None else num_cols
+    X_tr = train_df[CAT_COLS + num_cols].copy()
+    X_te = test_df[CAT_COLS + num_cols].copy()
+
+    # Convert categorical columns and align test categories with training
     for c in CAT_COLS:
         X_tr[c] = X_tr[c].astype('category')
         X_te[c] = pd.Categorical(X_te[c], categories=X_tr[c].cat.categories)
 
+    # Train on the log of the target
     y_tr = np.log1p(train_df['num_sold'])
 
     model = lgb.LGBMRegressor(n_estimators=n_estimators, learning_rate=learning_rate, verbose=-1)
     model.fit(X_tr, y_tr)
+
+    # Convert predictions back to the original scale
     return np.expm1(model.predict(X_te))
