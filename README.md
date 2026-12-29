@@ -117,11 +117,14 @@ The public score improved slightly, but the private score got worse. The large v
 ## How to Run
 1. Download `train.csv`, `test.csv` and `sample_submission.csv` from the Kaggle competition's Data tab.
 2. Place them in a folder (the `data/` folder in the repository root is git-ignored, or a Google Drive folder such as `CENG313_data/`).
-3. Open `assignment1_eda_baseline.ipynb` in Google Colab.
-4. Run the first cell (clones this repository and adds `src/` to the path), then mount Google Drive.
-5. Set `DATA_DIR` in the notebook to the folder that contains the CSV files.
-6. Run all cells in order (Runtime -> Run all).
-7. Install the required libraries with `pip install -r requirements.txt` (Colab already has most of them).
+3. Open the notebook you want to run in Google Colab:
+   - `assignment1_eda_baseline.ipynb`: EDA and baseline models
+   - `assignment2_solution.ipynb`: improved solution (it reuses the same `src/` functions and reproduces the Assignment 1 baseline first)
+4. Run the first cell (clones this repository, or pulls it if it already exists, and adds `src/` to the path), then mount Google Drive.
+5. Set `DATA_DIR` in the notebook to the folder that contains the CSV files (e.g. `/content/drive/MyDrive/CENG313_data/`). The path must end with `/`.
+6. Run all cells in order (Runtime -> Restart session and run all). Each notebook is committed with its outputs saved, so it can also be read on GitHub without running it.
+7. Install the required libraries with `pip install -r requirements.txt` (Colab already has most of them). `assignment2_solution.ipynb` also needs the `holidays` package, which is installed by a `!pip install holidays` cell near the top of the notebook.
+8. The notebooks write a submission CSV (`submission_lgbm_baseline.csv` for Assignment 1, `submission_a2_year.csv` for Assignment 2) to the Colab working directory. Upload it manually to Kaggle as a late submission, since the competition is closed.
 
 ## Progress Log
 | Date | What |
