@@ -17,8 +17,8 @@ Kaggle Playground Series S5E1: Forecasting Sticker Sales. The task is to predict
 - 6 countries x 3 stores x 5 products = 90 series
 - `num_sold` has 8,871 missing values (3.9%), 99% of them in the Holographic Goose series of Canada and Kenya
 
-## Approach
-**EDA (Assignment 1):** missing value analysis, yearly/monthly/weekday patterns, breakdown by country, store and product.
+## Approach (Assignment 1)
+**EDA:** missing value analysis, yearly/monthly/weekday patterns, breakdown by country, store and product.
 
 Key findings:
 - `num_sold` is right-skewed, so a `log1p` transform is used for the target.
@@ -36,7 +36,7 @@ Key findings:
 
 Reusable code is in `src/` (`data.py`, `models.py`, `utils.py`) and used by the notebooks.
 
-## Results
+## Results (Assignment 1)
 | Model | Validation MAPE (%) |
 |-------|---------------------|
 | Naive (series mean) | 18.78 |
@@ -56,6 +56,64 @@ Reusable code is in `src/` (`data.py`, `models.py`, `utils.py`) and used by the 
 
 The errors are concentrated in Norway and Kenya. Norway's yearly mean sales decrease after 2011 (1622 in 2011, 1131 in 2016). Since the baseline models do not use the year, they learn the average level of the training years and over-predict in 2016. This will be addressed in Assignment 2.
 
+## Approach (Assignment 2)
+**Goal:** implement our own solution and compare it against the Assignment 1 baselines, using the same time-based validation (train 2010-2015, validate 2016).
+
+**Final model:** LightGBM trained on `log1p(num_sold)` with the following features:
+- `country`, `store`, `product` (native categorical features)
+- month, day of week, day of year, weekend flag
+- sin/cos cyclic encoding of month, day of week and day of year
+- the year as a numeric feature
+
+**Experiments (each change was added to the baseline and measured separately):**
+- **Cyclic date features:** small gain (14.91 -> 14.78).
+- **Holiday flag** (country-specific, `holidays` library): no gain (14.97 alone, 14.84 combined with cyclic features), so it is not used.
+- **Recency weights:** helped without the year feature (12.14) but added nothing with it (6.82), so they are not used.
+- **Year feature:** the largest gain (14.78 -> 6.79). Country sales levels shift from year to year (e.g. Norway: 1622 in 2011, 1205 in 2015), and a tree model treats unseen years like the latest training year, so the most recent level is assumed to continue.
+
+**Final training:** the model is retrained on all training data (2010-2016, rows with missing `num_sold` dropped) and predicts the test set (2017-2019).
+
+**Limitation:** validation covers only one year ahead, while the test set covers three years. Validation was therefore optimistic, and the year feature assumes the 2016 level continues until 2019.
+
+Reusable code is in `src/` (`data.py`: feature functions, `models.py`: training functions, `utils.py`: metric and split) and is imported by both notebooks.
+
+## Results (Assignment 2)
+**Validation (train 2010-2015, validate 2016):**
+
+| Model | Validation MAPE (%) |
+|-------|---------------------|
+| Naive (series mean) | 18.78 |
+| Ridge (log1p target) | 17.47 |
+| A1 LightGBM baseline | 14.91 |
+| + cyclic date features | 14.78 |
+| + holiday feature | 14.97 |
+| + cyclic + holiday | 14.84 |
+| + recency weights (decay 0.7) | 12.14 |
+| + year feature (final) | 6.79 |
+| + year + recency weights | 6.82 |
+
+**Error analysis by country (validation MAPE %):**
+
+| Country | A1 baseline | A2 final |
+|---------|-------------|----------|
+| Norway | 28.45 | 8.42 |
+| Kenya | 20.86 | 7.76 |
+| Canada | 14.32 | 6.69 |
+| Italy | 10.48 | 5.67 |
+| Singapore | 8.07 | 6.02 |
+| Finland | 7.62 | 6.24 |
+
+**Kaggle (late submission):**
+
+| Model | Public score | Private score |
+|-------|--------------|---------------|
+| A1 LightGBM baseline | 0.13275 | 0.15166 |
+| A2 final (LightGBM + cyclic + year) | 0.12535 | 0.16390 |
+
+The public score improved slightly, but the private score got worse. The large validation gain did not carry over to the leaderboard because validation covered only one year ahead. Screenshots are in `submissions/`.
+
+**Next steps:** use a multi-year validation split (e.g. train 2010-2013, validate 2014-2016), model the yearly level trend explicitly or use external data such as GDP, and try ensembles.
+
 ## How to Run
 1. Download `train.csv`, `test.csv` and `sample_submission.csv` from the Kaggle competition's Data tab.
 2. Place them in a folder (the `data/` folder in the repository root is git-ignored, or a Google Drive folder such as `CENG313_data/`).
@@ -71,8 +129,13 @@ The errors are concentrated in Norway and Kenya. Norway's yearly mean sales decr
 | 2026-11-07 | Repo created, basic EDA (missing values, date ranges, country distribution) |
 | 2026-11-08 | Time series EDA, product and store breakdown |
 | 2026-11-10 | MAPE and time split, Naive/Ridge/LightGBM baselines, error analysis, first Kaggle submission |
+| 2026-12-20 | Assignment 2 notebook created, baseline reproduced |
+| 2026-12-23 | Cyclic and holiday features tested |
+| 2026-12-26 | Year feature and recency weights tested, country-level error analysis, final model, Kaggle late submission |
+| 2026-12-29 | Comparison table, conclusion, README update, tagged assignment2 |
 
 ## Kaggle Submission History
 | Date | Method | Public Score | Private Score |
 |------|--------|--------------|---------------|
 | 2026-11-10 | LightGBM baseline (log1p target, trained on all of train) | 0.13275 | 0.15166 |
+| 2026-12-26 | A2: LightGBM + cyclic + year feature | 0.12535 | 0.16390 |
